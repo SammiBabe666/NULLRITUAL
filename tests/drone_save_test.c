@@ -37,10 +37,11 @@ int main(void)
     }
     printf("drones: a project of four comes back after a power-off       %s\n", ok ? "ok" : "FAIL"); bad += !ok;
     for (i = 0, ok = 1; i < 50u; i++) {
-        apply_preset_to(&trk[0], i); run(60); web_midi(0x90, 60, 100); run(2000);
+        apply_preset_to(&trk[0], i); run(60);
+        if (trk[0].p[P_VOICE]) { ok = 0; printf("%s: one note at a time\n", ENGINES[ENGI_DRONE]->presets[i].name); } web_midi(0x90, 60, 100); run(2000);
         for (t = 0; t < 5; t++) { double r; peak = 0; sum = 0; cnt = 0; run(2000); r = sqrt(sum / cnt); if (r < 0.002 || peak > 0.9f) { ok = 0; printf("%s: rms %.4f peak %.2f\n", ENGINES[ENGI_DRONE]->presets[i].name, r, (double)peak); } }
         web_midi(0xB0, 120, 0); run(200);
     }
-    printf("drones: all fifty sound and stay                              %s\n", ok ? "ok" : "FAIL"); bad += !ok;
+    printf("drones: all fifty sound, stay, and take chords (POLY)          %s\n", ok ? "ok" : "FAIL"); bad += !ok;
     return bad;
 }

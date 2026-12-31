@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Nola Drift */
 /* The whole machine on a computer, driven by words: nr_run DIR < script. A line each:
  *   ms N | tap BUTTON [N times] | down BUTTON | up BUTTON | key K [ms] | knob ROLE N | shot NAME | rec NAME | stop | midi A B C | set TRACK ENGINE PRESET
+ *   keys HEXMASK MS (held till the next keys; 0: none) | clk 0..2 | say WORD
  *   step TRACK STEP NOTE [vel] */
 #include "../web/emu/felucca_web.c"
 #include <strings.h>
@@ -38,6 +39,9 @@ int main(int argc, char **argv)
         else if (!strcmp(c, "down")) { sscanf(l, "%*s %59s", a); held |= btn(a); web_buttons(held); run(40); }
         else if (!strcmp(c, "up")) { sscanf(l, "%*s %59s", a); held &= ~btn(a); web_buttons(held); run(60); }
         else if (!strcmp(c, "key")) { y = 60; sscanf(l, "%*s %d %d", &x, &y); web_keys(1u << x); run((uint32_t)y); web_keys(0); run(40); }
+        else if (!strcmp(c, "keys")) { sscanf(l, "%*s %x %d", (unsigned *)&x, &y); web_keys((uint32_t)x); run((uint32_t)y); }
+        else if (!strcmp(c, "clk")) { sscanf(l, "%*s %d", &x); song.g[G_CLOCK] = (int16_t)x; run(20); }
+        else if (!strcmp(c, "say")) printf("%-10s page %s, home %d, menu %d, VOICE %d, playing %d, counting %d, cursor %d, step 1 has %d notes\n", l + 4, cur_page()->title, ui.home, ui.menu, TSEL->p[P_VOICE], song.playing, (int)seq_counting(), (int)ui.cursor, TSEL->step[0].n);
         else if (!strcmp(c, "knob")) { sscanf(l, "%*s %d %d", &x, &y); for (z = 0; z < (y < 0 ? -y : y); z++) { web_enc((uint32_t)x, y < 0 ? -1 : 1); run(30); } }
         else if (!strcmp(c, "midi")) { sscanf(l, "%*s %d %d %d", &x, &y, &z); web_midi((uint32_t)x, (uint32_t)y, (uint32_t)z); run(5); }
         else if (!strcmp(c, "set")) { sscanf(l, "%*s %d %d %d", &x, &y, &z); set_engine_of(&trk[x], (uint32_t)y); apply_preset_to(&trk[x], (uint32_t)z); run(40); }

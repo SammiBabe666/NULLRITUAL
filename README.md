@@ -20,6 +20,31 @@ A drone machine for the M-VAVE FM-1, by [Nola Drift](https://noladrift.com/). Th
 
 GRAVEDRIFT's other sounds are not in it. A GRAVEDRIFT project opens with its steps kept, and drones in place of its sounds.
 
+## A count-in before you record
+
+Four clicks (or eight) before recording starts, so you can get your hands ready. It is off until you turn it on:
+
+1. Hold **HOME** for the menu, turn ALGORITHM to the **AUDIO** tab, and turn PRESETS to **COUNT-IN**.
+2. Turn **KNOB 1** right, for 1 BAR or 2 BARS. Tap HOME to leave.
+3. Stopped, tap **REC**. The screen counts 4 3 2 1, and recording starts after the 1. PLAY stops it.
+
+It only counts when the track is set to record: PLAY alone starts at once. On SEQ › STEP, REC lets you write steps, so press PLAY
+after it for the count. It counts whatever CLK says; if CLK follows another machine and that one presses its own Start, it begins at
+once.
+
+## Chords on a step
+
+On SEQ › STEP, stopped, with REC on, hold up to 4 keys together: they all go on that step. Let go, and it moves to the next. All
+fifty drones take chords.
+
+If you set a track to one note at a time (MONO, LEG or UNI on EDIT › VOICE), a step keeps only the last key, and the screen says ONE
+NOTE ONLY. To have chords again:
+
+1. Tap **HOME** first. (On STEP, EDIT clears the step.)
+2. Tap **EDIT** until VOICE shows at the bottom right.
+3. Turn **KNOB 1** left, to **POLY**.
+4. Go back to SEQ › STEP and hold your keys again.
+
 ## Before you install
 
 It uses the same memory on the FM-1 as GRAVEDRIFT: patterns, projects and sounds saved in one are what the other finds, and saving
