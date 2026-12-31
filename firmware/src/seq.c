@@ -148,9 +148,13 @@ static uint32_t kb_map(const track_t *t, uint32_t k)
 #include "chord.c"
 
 /* ------------------------------------------------------------- arp --- */
+/* with CLK on another machine's clock the ARP plays while that one is stopped too, at its last tempo or our own BPM (until
+ * GRAVEDRIFT 4.5 it played one note and waited). A chord HOLD kept, no key down, waits after a STOP: bit = the track */
+static uint8_t arp_wait;
 static void arp_add(track_t *t, uint32_t note)
 {
     uint32_t i;
+    arp_wait &= (uint8_t)~(1u << (t - trk));
     if (t->p[P_AHOLD] && t->arp_phys == 0u)
         t->nheld = 0;                               /* new chord replaces the latched one */
     t->arp_phys++;                                  /* every key-down: arp_remove counts every key-up */
@@ -878,6 +882,10 @@ static void seq_start(void)
     song.tick = 0;
     beat_pos = 0; beat_n = 0;                      /* the ARP LED's beat from the top too */
     clk_pos = CLK_START;                           /* the metronome's first beat with step 0 */
+    arp_wait = 0;
+    if (song.g[G_CLOCK])                           /* the ARP on the other machine's beat from here (it ran free) */
+        for (i = 0; i < NTRK; i++)
+            trk[i].arp_pos = 0xFFFFFFF;
     song.playing = 1;
     slicer_start();                                /* slicer.c: its step 0 with the sequencer's */
     perf_start();                                  /* perform.c: its 1/16 grid too */
@@ -919,9 +927,12 @@ static void seq_stop(void)
     cin_flush = 0;
     memset(cin_n, 0, sizeof cin_n);
     if (song.g[G_CLOCK])                           /* external clock: the arp stops with the transport, */
-        for (i = 0; i < NPART; i++)                /* its sounding note too (HOLD keeps the latched chord) */
+        for (i = 0; i < NPART; i++) {              /* its sounding note too (HOLD keeps the latched chord) */
             if (trk[i].arp_note)
                 arp_off(&trk[i]);
+            if (!trk[i].arp_phys)
+                arp_wait |= (uint8_t)(1u << i);
+        }
     for (i = 0; i < NTRK; i++) {
         seq_release(&trk[i]);
         haunt_hush(i);
@@ -1333,9 +1344,35 @@ static __attribute__((noinline)) void seq_resound(track_t *t)
         trk_note_on(t, t->seq_notes[i], 96);
 }
 /* everything that happens between two rendered blocks */
+/* the ARP was switched on: the notes held already are its chord (until GRAVEDRIFT 4.5 they droned on till pressed again).
+ * NULLRITUAL: a drone that holds with no key down too, and the ARP's HOLD goes on, so that it goes on holding */
+static uint32_t arp_dr[4];
+static __attribute__((noinline)) void arp_take(track_t *t)
+{
+    uint32_t x, i, up = 0;
+    for (x = 0; x < 128u; x++) {
+        int down = midi_local_held(t, x) || midi_note_held(t, x);
+        if (!down && !lt_has(arp_dr, x))
+            continue;
+        for (i = 0; i < t->nheld && t->held[i] != x; i++)
+            ;
+        if (i < t->nheld)
+            continue;                                  /* (pressed in this very block: it is the ARP's already) */
+        rec_release(t, x);
+        se_off(trk_index(t), x);
+        trk_note_off(t, x);
+        arp_add(t, x);
+        up += !down;
+    }
+    memset(arp_dr, 0, sizeof arp_dr);
+    if (up) {
+        t->arp_phys -= (uint8_t)up;
+        t->p[P_AHOLD] = 1;
+    }
+}
 static void events_block(uint32_t n)
 {
-    uint32_t i, pr, seq_n = n;
+    uint32_t i, j, pr, seq_n = n;
     uint32_t clock_mode = (uint32_t)song.g[G_CLOCK];
     if (midi_clock.mode != clock_mode) {
         seq_stop();
@@ -1397,6 +1434,8 @@ static void events_block(uint32_t n)
     for (i = 0; i < NTRK; i++) {
         track_t *t = &trk[i];
         if (((pr >> i) & 1u) || lt[i].onp != latch_on(t)) {   /* GHOULBOX: the drone ends (panic, or the latch */
+            for (j = 0; j < 4u; j++)
+                arp_dr[j] = !((pr >> i) & 1u) && t->p[P_AMODE] ? lt[i].m[j] : 0u;   /* (NULLRITUAL: the ARP on: arp_take) */
             latch_end(t);                             /* off: GLO, ARP on, a DRUM engine); a press from scratch */
             lt[i].phys = lt[i].stop = 0;
             lt[i].onp = (uint8_t)latch_on(t);
@@ -1421,6 +1460,8 @@ static void events_block(uint32_t n)
             if (t->arp_note)
                 arp_silence(t);
         }
+        if (!t->armp && t->p[P_AMODE])
+            arp_take(t);
         t->armp = t->p[P_AMODE];
         t->aholdp = t->p[P_AHOLD];
     }
@@ -1468,8 +1509,8 @@ static void events_block(uint32_t n)
     if (song.playing)
         click_tick(seq_n);
     for (i = 0; i < NPART; i++)
-        arp_step(&trk[i], clock_mode ? seq_n : n, clock_mode && song.playing ? seq_n : n);
-    beat_pos += clock_mode ? seq_n : n;               /* the beat the ARP LED flashes on (ui_leds) */
+        arp_step(&trk[i], clock_mode && (song.playing || ((arp_wait >> i) & 1u)) ? seq_n : n, clock_mode && song.playing ? seq_n : n);
+    beat_pos += clock_mode && song.playing ? seq_n : n;               /* the beat the ARP LED flashes on (ui_leds) */
     if (beat_pos >= beat_samples()) {
         beat_pos -= beat_samples();
         beat_pos = beat_pos < beat_samples() ? beat_pos : 0u;

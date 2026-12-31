@@ -14,6 +14,7 @@ A drone machine for the M-VAVE FM-1, by [Nola Drift](https://noladrift.com/). Th
 - **They hold.** Press a key and let go: the drone stays until you press that key again.
 - **DEPTH, DRIFT, ROT and ROOM**, on KNOB 1 to KNOB 4. DEPTH pulls it under, DRIFT makes it wander, ROT eats at it, ROOM is the
   space it is in.
+- **ARP takes a held drone.** Turn it on, and the notes that are holding start to move.
 - **All of GRAVEDRIFT's sequencing**: steps, automation, 64 patterns, SONG, ANSWER, MUTATE, SEANCE, HAUNT, BLOOM.
 - **An eclipse** on the screen. Its light is the sound: silent, it is only a ring.
 
