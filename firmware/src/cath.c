@@ -75,7 +75,7 @@ static void ca_rose(int32_t cx, int32_t cy, int32_t R, uint32_t how)
 static int ca_glass(void)                               /* the pages the rose is on */
 {
     uint32_t g = cur_page()->graph;
-    return graph_h() > 100u && (ui.home || g == GR_NONE);
+    return graph_h() > 100u && (ui.home || g == GR_NONE || g == GR_ARP);
 }
 static uint32_t ca_sig(void) { return ui.frame / 2u; }   /* (it moves) */
 
