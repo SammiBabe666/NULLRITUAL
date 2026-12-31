@@ -1,0 +1,50 @@
+# Builds the firmware for the FM-1 on a test branch. Nothing is published: the package is kept with the run.
+# The chip maker's three SDK files are checked against known hashes by tools/build.py; the package is refused if it does
+# not fit.
+name: test build
+
+on:
+  push:
+    branches: ["test-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Tools
+        run: python3 -m pip install pillow==12.3.0 fonttools==4.61.1 numpy==2.5.3
+      - name: The chip's compiler
+        run: sh tools/get_toolchain.sh
+      - name: The chip maker's SDK
+        run: |
+          for i in 1 2 3 4 5; do   # (its GitHub copy is gone at times, and Gitee drops the connection now and then)
+            rm -rf ~/fw-AC79_AIoT_SDK
+            GIT_TERMINAL_PROMPT=0 git clone --depth 1 https://github.com/Jieli-Tech/fw-AC79_AIoT_SDK.git ~/fw-AC79_AIoT_SDK && break
+            git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git ~/fw-AC79_AIoT_SDK && break
+            sleep 20
+          done
+          test -d ~/fw-AC79_AIoT_SDK/.git
+      - name: Firmware
+        shell: bash
+        run: FELUCCA_SPARE_MIN=2048 sh build.sh --release 1.4.1 2>&1 | tee build.log
+      - name: Tests
+        run: sh tests/run_tests.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            build/release-1.4.1
+            build.log
